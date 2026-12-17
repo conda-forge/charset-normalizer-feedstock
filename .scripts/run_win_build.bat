@@ -43,7 +43,10 @@ if "%PROCESSOR_ARCHITECTURE%"=="AMD64" (
 call :start_group "Provisioning base env with pixi"
 
 echo Installing pixi
-powershell -NoProfile -ExecutionPolicy unrestricted -Command "iwr -useb https://pixi.sh/install.ps1 | iex"
+set "PIXI_INSTALLER=%TMP%\pixi-install-%RANDOM%.ps1"
+call :download "https://pixi.sh/install.ps1" "%PIXI_INSTALLER%"
+if !errorlevel! neq 0 exit /b !errorlevel!
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PIXI_INSTALLER%"
 if !errorlevel! neq 0 exit /b !errorlevel!
 set "PATH=%USERPROFILE%\.pixi\bin;%PATH%"
 
@@ -99,6 +102,11 @@ call :end_group
 if EXIST %FEEDSTOCK_ROOT%\LICENSE.txt (
     echo Copying feedstock license
     copy "%FEEDSTOCK_ROOT%\\LICENSE.txt" "%RECIPE_ROOT%\\recipe-scripts-license.txt"
+)
+if NOT [%HOST_PLATFORM%] == [%BUILD_PLATFORM%] (
+    if [%CROSSCOMPILING_EMULATOR%] == [] (
+        set "EXTRA_CB_OPTIONS=%EXTRA_CB_OPTIONS% --test skip"
+    )
 )
 
 if NOT [%flow_run_id%] == [] (
@@ -161,6 +169,12 @@ if /i "%UPLOAD_PACKAGES%" == "true" (
 )
 
 exit
+
+:: Download a URL (first argument) to a file (second argument), retrying transient failures
+
+:download
+powershell -NoProfile -ExecutionPolicy Bypass -Command "for ($i = 1; $i -le 5; $i++) { try { (New-Object Net.WebClient).DownloadFile('%~1', '%~2'); exit 0 } catch { Write-Host ('Download of %~1 failed (attempt ' + $i + '/5): ' + $_.Exception.Message); if ($i -lt 5) { Start-Sleep -Seconds 10 } } }; exit 1"
+exit /b %errorlevel%
 
 :: Logging subroutines
 
