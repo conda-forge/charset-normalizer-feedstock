@@ -43,7 +43,10 @@ fi
 ( startgroup "Provisioning base env with pixi" ) 2> /dev/null
 
 echo Installing pixi
-curl -fsSL https://pixi.sh/install.sh | bash
+PIXI_INSTALLER="$(mktemp)"
+curl --fail --retry 5 --retry-delay 5 -sSL -o "${PIXI_INSTALLER}" https://pixi.sh/install.sh
+bash "${PIXI_INSTALLER}"
+rm -f "${PIXI_INSTALLER}"
 export PATH="~/.pixi/bin:$PATH"
 
 pushd "${FEEDSTOCK_ROOT}"
@@ -115,6 +118,9 @@ source run_conda_forge_build_setup
 
 
 
+if [[ "${HOST_PLATFORM}" != "${BUILD_PLATFORM}" ]] && [[ "${BUILD_WITH_CONDA_DEBUG:-0}" != 1 ]]; then
+    EXTRA_CB_OPTIONS="${EXTRA_CB_OPTIONS:-} --test skip"
+fi
 
 
 ( endgroup "Configuring conda" ) 2> /dev/null
