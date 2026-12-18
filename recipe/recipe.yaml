@@ -11,6 +11,8 @@ package:
 source:
   url: https://files.pythonhosted.org/packages/source/c/charset-normalizer/charset_normalizer-${{ version }}.tar.gz
   sha256: a250888753faa289e2997962fbb17c4960cbdb58575533ca6fceee68c224bdff
+  patches:
+    - 0001-use-llvm-profdata-from-PATH-on-macOS.patch
 
 build:
   number: 1
