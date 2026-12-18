@@ -13,6 +13,9 @@ source:
   sha256: a250888753faa289e2997962fbb17c4960cbdb58575533ca6fceee68c224bdff
   patches:
     - 0001-use-llvm-profdata-from-PATH-on-macOS.patch
+    - if: target_platform == "linux-riscv64"
+      then:
+        - 0002-target-limited-API-3.9-for-Cython-3.3.patch
 
 build:
   number: 1
